@@ -1,5 +1,5 @@
 const API_BASE_URL = '/api/countries/v5';
-const CACHE_KEY = 'cct_countries_v5_cache';
+const CACHE_KEY = 'cct_countries_v5_cache_v4';
 const PAGE_LIMIT = 100;
 
 function extractList(payload) {
@@ -49,14 +49,72 @@ function extractCurrencies(raw) {
     });
 }
 
-function extractArea(raw) {
-  if (typeof raw?.area === 'number') return raw.area;
-  if (typeof raw?.area?.sq_km === 'number') return raw.area.sq_km;
-  if (typeof raw?.area?.km2 === 'number') return raw.area.km2;
-  if (typeof raw?.area?.total === 'number') return raw.area.total;
-  if (typeof raw?.area?.square_kilometers === 'number') {
-    return raw.area.square_kilometers;
+function parseNumericValue(value) {
+  if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+    return value;
   }
+  if (typeof value === 'string') {
+    const parsed = Number(value.replace(/,/g, '').trim());
+    if (Number.isFinite(parsed) && parsed > 0) {
+      return parsed;
+    }
+  }
+  return 0;
+}
+
+function extractAreaFromObject(obj) {
+  if (!obj || typeof obj !== 'object') return 0;
+
+  const preferredKeys = [
+    'kilometers',
+    'km2',
+    'sq_km',
+    'km',
+    'square_kilometers',
+    'square_kilometres',
+    'total_km2',
+    'total_sq_km',
+    'total',
+    'metric',
+    'value',
+  ];
+
+  for (const key of preferredKeys) {
+    if (!(key in obj)) continue;
+    const direct = parseNumericValue(obj[key]);
+    if (direct > 0) return direct;
+    if (obj[key] && typeof obj[key] === 'object') {
+      const nested = extractAreaFromObject(obj[key]);
+      if (nested > 0) return nested;
+    }
+  }
+
+  const land = parseNumericValue(obj.land_km2 ?? obj.land);
+  const water = parseNumericValue(obj.water_km2 ?? obj.water);
+  if (land > 0) return land + water;
+
+  return 0;
+}
+
+function extractArea(raw) {
+  const candidates = [
+    raw?.area,
+    raw?.area_km2,
+    raw?.area_sq_km,
+    raw?.total_area,
+    raw?.geography?.area,
+    raw?.geography?.area_km2,
+    raw?.geography?.area_sq_km,
+    raw?.geo?.area,
+  ];
+
+  for (const candidate of candidates) {
+    const direct = parseNumericValue(candidate);
+    if (direct > 0) return direct;
+    const nested = extractAreaFromObject(candidate);
+    if (nested > 0) return nested;
+  }
+
   return 0;
 }
 
@@ -198,3 +256,5 @@ export async function fetchAllCountries(signal) {
 
   return normalized;
 }
+
+ 
