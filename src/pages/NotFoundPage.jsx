@@ -1,29 +1,40 @@
 import { Link as RouterLink } from 'react-router-dom';
-import { Box, Button, Typography } from '@mui/material';
-import ErrorOutlineIcon from '@mui/icons-material/ErrorOutlined';
+import { Box, Button, Paper, Stack, Typography } from '@mui/material';
+import HomeIcon from '@mui/icons-material/Home';
+import CompareArrowsIcon from '@mui/icons-material/CompareArrows';
 
 function NotFoundPage() {
   return (
-    <Box
-      sx={{
-        textAlign: 'center',
-        py: 8,
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        gap: 2,
-      }}
-    >
-      <ErrorOutlineIcon sx={{ fontSize: 64, color: 'text.secondary' }} aria-hidden="true" />
-      <Typography variant="h3" component="h1">
-        404 — Page not found
-      </Typography>
-      <Typography color="text.secondary" sx={{ maxWidth: 420 }}>
-        The page you are looking for does not exist or the link may be broken.
-      </Typography>
-      <Button component={RouterLink} to="/" variant="contained" size="large" sx={{ mt: 1 }}>
-        Back to Explore
-      </Button>
+    <Box component="section" sx={{ py: 4 }}>
+      <Paper variant="outlined" sx={{ p: { xs: 3, sm: 5 }, textAlign: 'center' }}>
+        <Typography variant="h2" component="p" color="primary" sx={{ fontWeight: 700, mb: 1 }}>
+          404
+        </Typography>
+        <Typography variant="h5" component="h1" gutterBottom>
+          Page not found
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 460, mx: 'auto', mb: 3 }}>
+          The page you are looking for does not exist or may have been moved.
+        </Typography>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} justifyContent="center">
+          <Button
+            component={RouterLink}
+            to="/"
+            variant="contained"
+            startIcon={<HomeIcon />}
+          >
+            Back to Explore
+          </Button>
+          <Button
+            component={RouterLink}
+            to="/compare"
+            variant="outlined"
+            startIcon={<CompareArrowsIcon />}
+          >
+            Open Compare
+          </Button>
+        </Stack>
+      </Paper>
     </Box>
   );
 }
