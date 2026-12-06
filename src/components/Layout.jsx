@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Link as RouterLink, Outlet, useLocation } from 'react-router-dom';
 import {
+  Alert,
   AppBar,
+  Badge,
   Box,
   Button,
   Container,
@@ -11,21 +13,26 @@ import {
   ListItem,
   ListItemButton,
   ListItemText,
+  Snackbar,
   Toolbar,
   Typography,
 } from '@mui/material';
 import PublicIcon from '@mui/icons-material/Public';
 import MenuIcon from '@mui/icons-material/Menu';
-
-const NAV_ITEMS = [
-  { label: 'Explore', path: '/' },
-  { label: 'Compare', path: '/compare' },
-  { label: 'Favourites', path: '/favourites' },
-];
+import { useComparison } from '../context/ComparisonContext';
+import { useFavourites } from '../context/FavouritesContext';
 
 function Layout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
+  const { selectedCodes, feedback, clearFeedback } = useComparison();
+  const { favourites } = useFavourites();
+
+  const navItems = [
+    { label: 'Explore', path: '/', count: 0 },
+    { label: 'Compare', path: '/compare', count: selectedCodes.length },
+    { label: 'Favourites', path: '/favourites', count: favourites.length },
+  ];
 
   const handleToggleDrawer = () => {
     setMobileOpen((prev) => !prev);
@@ -63,9 +70,9 @@ function Layout() {
             <Box
               component="nav"
               aria-label="Main navigation"
-              sx={{ display: { xs: 'none', sm: 'flex' }, gap: 1 }}
+              sx={{ display: { xs: 'none', sm: 'flex' }, gap: 1.5 }}
             >
-              {NAV_ITEMS.map((item) => {
+              {navItems.map((item) => {
                 const active = isRouteActive(item.path);
                 return (
                   <Button
@@ -75,14 +82,25 @@ function Layout() {
                     color="inherit"
                     aria-current={active ? 'page' : undefined}
                     sx={{
-                      px: 2,
+                      px: 2.25,
                       bgcolor: active ? 'rgba(255, 255, 255, 0.18)' : 'transparent',
                       '&:hover': {
                         bgcolor: 'rgba(255, 255, 255, 0.25)',
                       },
                     }}
                   >
-                    {item.label}
+                    <Badge
+                      badgeContent={item.count}
+                      color="secondary"
+                      sx={{
+                        '& .MuiBadge-badge': {
+                          right: -12,
+                          top: 2,
+                        },
+                      }}
+                    >
+                      {item.label}
+                    </Badge>
                   </Button>
                 );
               })}
@@ -109,7 +127,7 @@ function Layout() {
       >
         <Box sx={{ width: 240, pt: 2 }} role="presentation">
           <List aria-label="Mobile navigation">
-            {NAV_ITEMS.map((item) => {
+            {navItems.map((item) => {
               const active = isRouteActive(item.path);
               return (
                 <ListItem key={item.path} disablePadding>
@@ -120,7 +138,11 @@ function Layout() {
                     aria-current={active ? 'page' : undefined}
                     onClick={handleToggleDrawer}
                   >
-                    <ListItemText primary={item.label} />
+                    <ListItemText
+                      primary={
+                        item.count > 0 ? `${item.label} (${item.count})` : item.label
+                      }
+                    />
                   </ListItemButton>
                 </ListItem>
               );
@@ -132,6 +154,24 @@ function Layout() {
       <Container component="main" maxWidth="lg" sx={{ py: 4, flexGrow: 1 }}>
         <Outlet />
       </Container>
+
+      <Snackbar
+        open={Boolean(feedback)}
+        autoHideDuration={3000}
+        onClose={clearFeedback}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        {feedback ? (
+          <Alert
+            onClose={clearFeedback}
+            severity={feedback.severity}
+            variant="filled"
+            sx={{ width: '100%' }}
+          >
+            {feedback.message}
+          </Alert>
+        ) : undefined}
+      </Snackbar>
     </Box>
   );
 }
