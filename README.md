@@ -3,7 +3,7 @@
 A responsive React web application for exploring world countries, viewing detailed country profiles, comparing up to three countries side by side, and saving a local shortlist with personal notes.
 
 ## Main Features
-- **Explore Countries (`/`):** Search by name or capital, filter by region, and sort countries with state synced to URL parameters.
+- **Explore Countries (`/`):** Search by name or capital, filter by region, langauge, and sort countries with state synced to URL parameters.
 - **Country Detail (`/country/:code`):** View flag, official name, capital, population, area, population density, languages, currencies, clickable bordering countries, and save a personal note.
 - **Compare Countries (`/compare`):** Compare up to 3 countries side by side with formatted numbers and highlighted highest values for population, area, and density.
 - **Favourites (`/favourites`):** Manage a local shortlist of favourite countries with editable notes persisted in `localStorage`.
