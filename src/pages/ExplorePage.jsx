@@ -25,6 +25,7 @@ function ExplorePage() {
 
   const query = searchParams.get('q') || '';
   const region = searchParams.get('region') || 'all';
+  const language = searchParams.get('language') || 'all';
   const sort = searchParams.get('sort') || 'name-asc';
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
 
@@ -53,6 +54,18 @@ function ExplorePage() {
     return Array.from(unique).sort((a, b) => a.localeCompare(b));
   }, [countries]);
 
+  const languages = useMemo(() => {
+    const unique = new Set();
+    countries.forEach((country) => {
+      (country.languages || []).forEach((lang) => unique.add(lang));
+    });
+    return Array.from(unique).sort((a, b) => a.localeCompare(b));
+  }, [countries]);
+
+  const safeRegion = region === 'all' || regions.includes(region) ? region : 'all';
+  const safeLanguage =
+    language === 'all' || languages.includes(language) ? language : 'all';
+
   const filteredCountries = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
 
@@ -60,12 +73,19 @@ function ExplorePage() {
       const matchesRegion = region === 'all' || country.region === region;
       if (!matchesRegion) return false;
 
+      const matchesLanguage =
+        language === 'all' || (country.languages || []).includes(language);
+      if (!matchesLanguage) return false;
+
       if (!normalizedQuery) return true;
 
       return (
         country.name.toLowerCase().includes(normalizedQuery) ||
         country.capital.toLowerCase().includes(normalizedQuery) ||
-        country.code.toLowerCase().includes(normalizedQuery)
+        country.code.toLowerCase().includes(normalizedQuery) ||
+        (country.languages || []).some((lang) =>
+          lang.toLowerCase().includes(normalizedQuery)
+        )
       );
     });
 
@@ -86,7 +106,7 @@ function ExplorePage() {
           return a.name.localeCompare(b.name);
       }
     });
-  }, [countries, query, region, sort]);
+  }, [countries, query, region, language, sort]);
 
   const totalPages = Math.max(1, Math.ceil(filteredCountries.length / ITEMS_PER_PAGE));
   const safePage = Math.min(page, totalPages);
@@ -96,7 +116,11 @@ function ExplorePage() {
     return filteredCountries.slice(start, start + ITEMS_PER_PAGE);
   }, [filteredCountries, safePage]);
 
-  const hasActiveFilters = query.trim() !== '' || region !== 'all' || sort !== 'name-asc';
+  const hasActiveFilters =
+    query.trim() !== '' ||
+    region !== 'all' ||
+    language !== 'all' ||
+    sort !== 'name-asc';
 
   return (
     <Box component="section">
@@ -113,14 +137,18 @@ function ExplorePage() {
           p: 2,
           mb: 3,
           display: 'grid',
-          gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: '2fr 1fr 1fr auto' },
+          gridTemplateColumns: {
+            xs: '1fr',
+            sm: '1fr 1fr',
+            md: '2fr 1fr 1fr 1fr auto',
+          },
           gap: 2,
           alignItems: 'center',
         }}
       >
         <TextField
-          label="Search country or capital"
-          placeholder="e.g. Romania, Tokyo, ROU..."
+          label="Search country, capital, or language"
+          placeholder="e.g. Romania, Tokyo, Spanish..."
           type="search"
           size="small"
           value={query}
@@ -132,11 +160,28 @@ function ExplorePage() {
           <Select
             labelId="region-filter-label"
             label="Region"
-            value={region}
+            value={safeRegion}
             onChange={(e) => updateParam('region', e.target.value)}
           >
             <MenuItem value="all">All Regions</MenuItem>
             {regions.map((item) => (
+              <MenuItem key={item} value={item}>
+                {item}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+
+        <FormControl size="small">
+          <InputLabel id="language-filter-label">Language</InputLabel>
+          <Select
+            labelId="language-filter-label"
+            label="Language"
+            value={safeLanguage}
+            onChange={(e) => updateParam('language', e.target.value)}
+          >
+            <MenuItem value="all">All Languages</MenuItem>
+            {languages.map((item) => (
               <MenuItem key={item} value={item}>
                 {item}
               </MenuItem>
