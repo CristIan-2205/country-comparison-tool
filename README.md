@@ -1,16 +1,22 @@
-# React + Vite
+# Country Comparison Tool
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A responsive React web application for exploring world countries, viewing detailed country profiles, comparing up to three countries side by side, and saving a local shortlist with personal notes.
 
-Currently, two official plugins are available:
+## Main Features
+- **Explore Countries (`/`):** Search by name or capital, filter by region, and sort countries with state synced to URL parameters.
+- **Country Detail (`/country/:code`):** View flag, official name, capital, population, area, population density, languages, currencies, clickable bordering countries, and save a personal note.
+- **Compare Countries (`/compare`):** Compare up to 3 countries side by side with formatted numbers and highlighted highest values for population, area, and density.
+- **Favourites (`/favourites`):** Manage a local shortlist of favourite countries with editable notes persisted in `localStorage`.
+- **Error & Fallback Handling:** Loading skeletons, error banners with retry, empty states, and a dedicated 404 Not Found page (`*`).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Tech Stack
+- React 19 & Vite
+- React Router v7
+- Material UI (MUI) & MUI Icons
+- REST Countries v5 API
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Setup Instructions
+1. Clone the repository and enter the project folder:
+   ```bash
+   git clone [https://github.com/CristIan-2205/country-comparison-tool.git](https://github.com/CristIan-2205/country-comparison-tool.git)
+   cd country-comparison-tool

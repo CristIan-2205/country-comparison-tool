@@ -1,97 +1,96 @@
 # Project Plan — Country Comparison Tool
 
-## 1. Initial Idea
-People researching travel destinations, geography, or demographic statistics often have to jump between multiple Wikipedia pages or spreadsheets to compare basic indicators such as population, land area, currencies, and spoken languages.
+## Initial Idea
+Finding and comparing basic facts across multiple countries usually requires switching between several browser tabs and manually converting large numbers into comparable figures. The Country Comparison Tool solves this by providing a focused, responsive web app where students, travellers, and curious users can browse countries, inspect detailed profiles, compare up to three countries side by side, and save a personal shortlist with notes.
 
-**Intended users:** Students, travellers, and general users who want a fast, readable way to explore country facts and compare two or three countries side by side.
+## Scope
+**Must-have features**
+- Explore all countries with search, region filtering, sorting, and URL-synced filters.
+- Country detail view with flag, capital, population, area, density, languages, currencies, and clickable bordering countries.
+- Side-by-side comparison of up to 3 countries with formatted numbers and highlighted highest values.
+- Local shortlist of favourite countries with editable personal notes persisted in `localStorage`.
+- Dedicated 404 Not Found page and responsive Material UI layout.
 
-**Project goals:**
-- Present key country data in a clean, scannable, responsive Material UI interface.
-- Normalise nested and optional fields from the REST Countries API before data reaches UI components.
-- Make large numbers (population, area, population density) easy to read using locale-aware formatting.
-- Allow side-by-side comparison of 2–3 countries and persistent local shortlisting of favourite countries.
+**Optional features**
+- `sessionStorage` caching for API responses to reduce repeated network requests.
+- Quick-add dropdown directly on the Compare page.
 
-**Why this idea was selected:** It fits the 24-hour scope cleanly while exercising every required React skill: URL-synced search/filtering, API normalisation, shared state with `Context` and `useReducer`, `localStorage` persistence, and controlled forms with validation.
+**Deliberately left out**
+- User authentication, backend database, payments, chat, or interactive map tiles, to stay within scope.
 
----
+## User Journey
+1. Open **Explore** (`/`), search by country name or capital, filter by region, and sort results.
+2. Click a country card to open **Country Detail** (`/country/:code`), inspect key metrics, add a personal note, or jump to a bordering country.
+3. Select up to 3 countries for comparison from Explore, Detail, or Favourites, then open **Compare** (`/compare`) to inspect them side by side.
+4. Open **Favourites** (`/favourites`) to review saved countries, edit notes, or remove items.
 
-## 2. Scope
+## Application Structure
+**Routes**
+- `/` — `ExplorePage`: country grid, search/filter/sort controls synced with URL query parameters.
+- `/country/:code` — `CountryDetailPage`: full country breakdown, borders navigation, personal note editor.
+- `/compare` — `ComparePage`: responsive side-by-side table for up to 3 countries.
+- `/favourites` — `FavouritesPage`: saved shortlist with inline note editing.
+- `*` — `NotFoundPage`: friendly 404 screen with navigation back to Explore and Compare.
 
-### Must-Have Features
-- Explore all countries with search by name and filters by region and language (synced with URL query parameters).
-- Display flag, capital, region, currencies, languages, formatted population, and formatted area.
-- Country detail view accessible via route parameter (`/country/:code`), including clickable border countries.
-- Side-by-side comparison of 2 or 3 selected countries on a responsive layout (`/compare`), highlighting key differences.
-- Local favourites shortlist persisted in `localStorage` (`/favourites`), including a controlled form with validation to attach/edit a short personal note per favourite country.
-- Dedicated 404 Not Found page (`*`) with clear recovery navigation.
-- Complete loading, empty, success, and error states across data-driven screens.
+**Reusable Components & Shared State**
+- Reusable UI components in `src/components/` (layout/navbar, `CountryCard`, reusable feedback states).
+- Custom hooks in `src/hooks/` (`useCountries` for fetching/caching/abort handling).
+- Shared state in `src/context/`:
+  - `ComparisonContext` (tracks up to 3 selected country codes, prevents duplicates, persisted in `localStorage`).
+  - `FavouritesContext` (stores favourite codes and personal notes in `localStorage`).
 
-### Optional Features (If Time Permits)
-- Light/dark theme toggle persisted in `localStorage`.
-- Sort options on the Explore page (alphabetical, population, area).
-- Shareable comparison URL (e.g. `/compare?codes=ROU,ITA,JPN`).
+## Data Model
+**Normalized Country**
+- `code` (string, ISO Alpha-3, e.g. `"ROU"`)
+- `name`, `officialName`, `capital`, `region` (strings)
+- `flagUrl`, `flagAlt` (strings)
+- `languages`, `currencies`, `borders` (string arrays)
+- `population`, `area` (numbers; `area` in km²)
+- `density` (number or `null`, computed as `population / area`)
 
-### Deliberately Out of Scope
-- User authentication, accounts, or cloud sync.
-- Custom backend server or database.
-- Interactive world maps, charting libraries, or external APIs beyond REST Countries.
-- Payments, chat, or per-screen configuration panels.
+**Favourite Entry (`localStorage`)**
+- `{ code: string, note: string }`
 
----
+**Validation Rules**
+- Maximum of 3 countries allowed in comparison; duplicate codes are ignored.
+- Missing/optional API fields fall back to safe defaults (`"N/A"`, `0`, `[]`) before reaching presentation components.
 
-## 3. User Journey
-1. **Discover & filter:** The user lands on `/` (Explore), searches for a country by name, or narrows the list using Region and Language filters. The URL updates so filtered views can be refreshed or shared.
-2. **Inspect details:** The user clicks a country card to open `/country/:code`, reviews full normalised facts, and optionally jumps to neighbouring border countries.
-3. **Select for comparison:** From either Explore or Details, the user adds 2 or 3 countries to the comparison tray (the navbar badge updates immediately; attempting to add a 4th shows clear feedback).
-4. **Compare side by side:** The user opens `/compare` to inspect formatted numbers (population, area, calculated density) and metadata side by side, and can add or remove countries directly from the page.
-5. **Shortlist & annotate:** The user saves favourite countries to `/favourites`, adds or edits a short validated note for each country, and sees their shortlist preserved after reloading the browser.
+## Data Source
+- **Public API:** REST Countries v5, accessed via a Vite dev server proxy (`/api/countries` -> `https://api.restcountries.com/countries`) using Bearer token authentication from `VITE_RESTCOUNTRIES_API_KEY`.
+- **Caching & Persistence:** API results are paginated, normalized once in `src/services/countriesApi.js`, and cached in `sessionStorage`. User-created favourites, notes, and comparison selections are stored in `localStorage`.
+- **Edge States:** Skeleton loaders while fetching, error alerts with a Retry button on failure, and empty-state cards when no countries match filters or lists are empty.
 
----
+## Interface Plan
+- Responsive Material UI grid layouts (1 column on mobile, 2 on tablet, 3+ on desktop).
+- Coherent MUI theme with clear typography hierarchy, outlined cards, chips for regions/borders, and horizontally scrollable comparison table on small screens.
 
-## 4. Application Structure
+## Accessibility Plan
+- Semantic HTML landmarks (`header`, `main`, `section`) and clear heading hierarchy (`h1` per page).
+- Accessible labels on all form inputs, dropdowns, and icon buttons (`aria-label`).
+- Descriptive `alt` text for every flag image and keyboard-accessible navigation links and buttons.
 
-### Routes (5 routes)
-| Route | Page Component | Responsibility |
-| :--- | :--- | :--- |
-| `/` | `ExplorePage` | Search, region/language filtering via URL params, responsive grid of country cards. |
-| `/country/:code` | `CountryDetailPage` | Detailed normalised view for one country by `cca3` code, plus border navigation. |
-| `/compare` | `ComparePage` | Side-by-side comparison of 2–3 countries with quick selector and metric comparison. |
-| `/favourites` | `FavouritesPage` | Locally saved shortlist with controlled, validated personal note editing. |
-| `*` | `NotFoundPage` | Helpful 404 fallback with link back to Explore. |
+## Testing Plan
+- Verify search, region filter, sorting, and URL parameter persistence on refresh.
+- Verify navigating to `/country/:code`, clicking bordering countries, and handling invalid country codes.
+- Verify adding up to 3 countries to Compare, blocking a 4th, removing one, and clearing all.
+- Verify adding/removing favourites and persisting edited notes across page reloads.
+- Verify 404 handling on unknown routes and clean production build (`npm run build`).
 
-### Reusable Components (`src/components/`)
-- `Layout` / `Navbar`: Persistent responsive header with navigation links and live counts for Compare and Favourites.
-- `FilterBar`: Controlled search input, Region select, Language select, and Reset button.
-- `CountryCard`: Reusable summary card displaying flag, name, capital, region, formatted population, Compare toggle, and Favourite toggle.
-- `CompareTable`: Responsive side-by-side comparison matrix for 2–3 countries.
-- `FavouriteNoteForm`: Controlled form with validation for saving/updating a note on a shortlisted country.
-- `StateFeedback` (`LoadingGrid`, `EmptyState`, `ErrorState`): Consistent UI for loading skeletons, empty results, and retryable errors.
+## Task Breakdown
+1. Vite + React + Material UI + React Router setup and API proxy configuration.
+2. API service normalization (`countriesApi.js`), `formatters.js`, and `useCountries` hook.
+3. Global contexts (`ComparisonContext`, `FavouritesContext`) with `localStorage` persistence.
+4. `ExplorePage` and reusable `CountryCard` component.
+5. `CountryDetailPage`, `ComparePage`, `FavouritesPage`, and `NotFoundPage`.
+6. Responsive checks, linting, documentation, and final build verification.
 
-### Custom Hooks & Shared State
-- `useCountries` (`src/hooks/useCountries.js`): Fetches, normalises, and caches country data with `AbortController` cleanup, exposing `{ countries, loading, error, refetch }`.
-- `useLocalStorage` (`src/hooks/useLocalStorage.js`): Safely reads/writes JSON values in `localStorage` with fallback handling.
-- `ComparisonContext` (`src/context/ComparisonContext.jsx`): Uses `useReducer` (`ADD_COUNTRY`, `REMOVE_COUNTRY`, `CLEAR_ALL`) to manage up to 3 selected country codes and user feedback messages.
-- `FavouritesContext` (`src/context/FavouritesContext.jsx`): Wraps `useLocalStorage` to provide immutable add, remove, and note-update operations.
+## Changes During Development
+- **REST Countries v5 nested `area` field:** Initially, country areas displayed as `0 km²` because v5 returns `area` as an object (`{ kilometers, miles }`) rather than a plain number. Updated `extractAreaFromObject` in `src/services/countriesApi.js` to prioritize `area.kilometers` and bumped the `sessionStorage` cache key.
+- **Vite API proxy:** Added a proxy in `vite.config.js` (`/api/countries`) to route requests cleanly to REST Countries v5 during development.
+- **MUI icon import fix:** Replaced `@mui/icons-material/DeleteOutline` with `@mui/icons-material/Delete` in `ComparePage.jsx` to match the installed `@mui/icons-material` package.
 
----
+## Completion Evidence
+- Desktop view: ![Desktop screenshot](./screenshots/desktop.png)
+- Mobile view: ![Mobile screenshot](./screenshots/mobile.png)
 
-## 5. Data Model
-
-### Normalised `Country` Object
-Produced by `normalizeCountry(raw)` in `src/services/countriesApi.js`:
-```json
-{
-  "code": "ROU",
-  "name": "Romania",
-  "officialName": "Romania",
-  "flagUrl": "[https://flagcdn.com/ro.svg](https://flagcdn.com/ro.svg)",
-  "flagAlt": "The flag of Romania has three equal vertical bands of cobalt blue, yellow and red.",
-  "capital": "Bucharest",
-  "region": "Europe",
-  "languages": ["Romanian"],
-  "currencies": ["Romanian leu (lei)"],
-  "population": 19286123,
-  "area": 238391,
-  "density": 80.9,
-  "borders": ["BGR", "HUN", "MDA", "SRB", "UKR"]
-}
+**Plan vs. Final Result:** All planned routes, data normalization logic, comparison table, favourites with persistent notes, and responsive layouts were implemented as designed. Adding `sessionStorage` caching and adapting the normalizer for REST Countries v5 nested fields improved reliability without adding extra dependencies.
